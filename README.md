@@ -477,6 +477,14 @@ Fixes found on real hardware. The first two come from the MediaTek SDK, which re
 
 > ⚠️ **SW3 = 0000 boots from SD with the NAND attached.** Linux then attaches the NAND as UBI. On a new board this can replace the factory NAND content even before you run `install-nand.sh`. The boards we have seen carried no MAC addresses or Wi-Fi calibration there.
 
+### Lite SFP port: 1G or 2.5G modules only
+
+The Lite's SFP port (`sfp0`) sits behind the built-in switch and talks to a module at **2.5 Gbit/s at most** (2500base-x, 1000base-x, SGMII). **10G modules do not work there, not even on a 1G cable**: a 10G copper module speaks only 10GBASE-R to the router, whatever speed its cable runs at, and the Lite cannot (the BPI-R4 and the Pro 8X can, so the same modules work on them).
+
+Tested on 3 Dec 2026, all three refused (`no common interface modes` / `PHY has no common interfaces`): OEM `SFP-10G-T` rev A (Realtek, no PHY access), OEM `SFP+-T` rev 1, OEM `SFP-10G-T` rev 1 (Aquantia AQR113C – the chip could do 2500base-x, but the module sets it to 10GBASE-R only).
+
+For copper use a **2.5GBASE-T** module (usually Realtek RTL8221B, 2500base-x to the router) or a **1000BASE-T** one; for fibre a 1G or 2.5G module.
+
 ---
 
 ## Updating
@@ -513,6 +521,36 @@ Fork this repository to build your own releases.
    - **BPI-R4 Lite** — *Build BPI-R4 Lite* (release `release-lite`)
    - Tick **publish** to turn the build into releases. Unticked, the images are only kept for 14 days as a workflow artifact (handy for testing).
 4. After about 2–3 hours the releases appear in your fork.
+
+In your fork the builds only start with **Run workflow** (a push builds nothing there; our Lite branch push trigger is for us).
+
+**Where to change what** (`<board>` = `bpi-r4`, `bpi-r4-pro-8x` or `bpi-r4-lite`):
+
+| You want to change | Put it in |
+|---|---|
+| packages in the image | `boards/<board>/configs/<variant>.config` – e.g. `CONFIG_PACKAGE_tcpdump=y` |
+| a file in the image | `boards/<board>/files/` – mirrors `/` of the image (`files/etc/…` ends up in `/etc/…`) |
+| a setting made on the first boot (LEDs, network, hostname …) | a small shell script in `boards/<board>/files/etc/uci-defaults/` |
+| the hardware description (which LED or port is which) | the device tree patches in `boards/<board>/patches/target/` |
+
+Example – an LED that shows WAN traffic, as `boards/<board>/files/etc/uci-defaults/98-my-leds`
+(take the LED name from `ls /sys/class/leds` on your board, and the WAN port from `uci get network.wan.device`):
+
+```sh
+#!/bin/sh
+uci -q batch <<'EOF'
+set system.myled=led
+set system.myled.name='WAN traffic'
+set system.myled.sysfs='<your LED name>'
+set system.myled.trigger='netdev'
+set system.myled.dev='eth1'
+set system.myled.mode='link tx rx'
+commit system
+EOF
+exit 0
+```
+
+Build it once with **publish unticked**, try the image from the workflow artifact on an SD card, and only then run it again with **publish** ticked.
 
 To install from your fork, choose **"My fork"** when an installer asks where to download from and enter your GitHub username.
 The Pro 8X `install-nand.sh`, `install-emmc.sh` and `install-nvme.sh` do not ask yet — change `GH_USER` at the top of those scripts in your fork.
