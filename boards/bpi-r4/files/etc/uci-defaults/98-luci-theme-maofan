@@ -1,0 +1,12 @@
+#!/bin/sh
+# 98-luci-theme-maofan: make MaoFan the active LuCI theme.
+#
+# Runtime-gated: the theme is only built into the wired variant, so on the
+# standard variant (and any install without the package) /www/luci-static/maofan
+# is absent and this is a silent no-op. The package's own uci-defaults already
+# registers luci.themes.Maofan; setting it here too keeps this self-contained.
+[ -d /www/luci-static/maofan ] || exit 0
+uci -q set luci.themes.Maofan='/luci-static/maofan'
+uci -q set luci.main.mediaurlbase='/luci-static/maofan'
+uci commit luci
+exit 0

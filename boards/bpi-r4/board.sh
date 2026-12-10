@@ -30,8 +30,11 @@ board_tree() {
 }
 
 board_packages() {
-	[ "$VARIANT" = standard ] || return 0
-	\cp -r "$REPO/common/packages/luci-app-wifimgr" feeds/luci/applications/luci-app-wifimgr
+	if [ "$VARIANT" = standard ]; then
+		\cp -r "$REPO/common/packages/luci-app-wifimgr" feeds/luci/applications/luci-app-wifimgr
+	else
+		add_maofan
+	fi
 }
 
 board_after_feeds() {

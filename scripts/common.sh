@@ -94,6 +94,17 @@ add_packages() {
   git clone https://github.com/eamonxg/luci-theme-aurora.git feeds/luci/applications/luci-theme-aurora
 }
 
+# MaoFan (猫点饭) theme and dashboard, bpi-r4 wired only for now.
+# The repository keeps its four packages (luci-theme-maofan, luci-app-maofan,
+# maofan-data, maofan-stun) under packages/, one level too deep for the
+# package scan, so lift them into the luci feed at the usual depth. maofan-stun
+# is a small C helper and is built for the target like any other package.
+add_maofan() {
+	git clone --depth=1 https://github.com/huladabang/luci-theme-maofan feeds/luci/applications/maofan
+	mv feeds/luci/applications/maofan/packages/* feeds/luci/applications/
+	rm -rf feeds/luci/applications/maofan
+}
+
 # Files baked into the image: common/files, then the board's files on top.
 add_files() {
 	mkdir -p files
